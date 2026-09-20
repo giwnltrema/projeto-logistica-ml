@@ -1,0 +1,20 @@
+# Datasets (muito grandes pra versionar; cada um baixa localmente)
+data/*.csv
+data/*.xlsx
+data/*.json
+data/*.zip
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Ambientes
+.env
