@@ -1,79 +1,60 @@
-# Projeto de Logística — Análise de Supply Chain com CRISP-DM
+# Projeto de Logística — Modelagem e Implementação
 
-Projeto da disciplina **Data Project: Modeling & Implementation** (Faculdade Impacta, prof. Alex Torquato Souza Carneiro), aplicando a metodologia **CRISP-DM** a um problema de logística, com base no [DataCo Smart Supply Chain Dataset](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis).
+Trabalho da disciplina **Data Project: Modeling & Implementation** (Faculdade Impacta, prof. Alex Torquato Souza Carneiro). O projeto segue a metodologia CRISP-DM e usa dados de cadeia de suprimentos para investigar um problema de logística.
 
-## Sumário
+## Contexto
 
-- [Sobre o projeto](#sobre-o-projeto)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [Dataset](#dataset)
-- [Configuração do ambiente](#configuração-do-ambiente)
-- [Fluxo de trabalho com Git](#fluxo-de-trabalho-com-git)
-- [Cronograma](#cronograma)
-- [Equipe](#equipe)
+A entrega parcial (09/10) cobre as duas primeiras etapas do CRISP-DM: entendimento do negócio e entendimento dos dados. A modelagem, a avaliação e o relatório final vêm nas etapas seguintes da disciplina.
 
-## Sobre o projeto
+O problema de negócio a ser modelado ainda está em definição pelo grupo. Esta seção será atualizada assim que a pergunta central for fechada.
 
-O objetivo é aplicar as duas primeiras etapas do CRISP-DM — *Business Understanding* e *Data Understanding* — a um cenário de logística e cadeia de suprimentos, culminando em um relatório parcial e, na sequência, na modelagem e no relatório final da disciplina.
+## Dados
 
-O documento de referência da entrega parcial está em [`docs/relatorio_parcial.md`](docs/relatorio_parcial.md), estruturado nos 17 itens definidos pelo professor.
+Base utilizada: [DataCo Smart Supply Chain for Big Data Analysis](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis) (Kaggle), com registros de pedidos, clientes, produtos, envios e prazos de entrega.
 
-## Estrutura do repositório
+O arquivo é grande e não está versionado. Para reproduzir o trabalho, baixe o CSV no Kaggle (é preciso ter conta) e salve em `data/`.
+
+## Estrutura
 
 ```
-projeto-logistica-ml/
-├── data/                  dataset bruto e tratado (não versionado, ver .gitignore)
-├── notebooks/             notebooks de EDA, preparação e modelagem
-├── reports/               gráficos, exports e versões do relatório
-├── docs/                  relatório em Markdown e anotações do grupo
-├── requirements.txt       dependências Python do projeto
-└── README.md
+data/        dataset bruto e tratado (fora do controle de versão)
+notebooks/   análise exploratória, preparação e modelagem
+docs/        relatório parcial (17 itens do template da disciplina)
+reports/     figuras e versões exportadas do relatório
 ```
 
-## Dataset
+- Relatório parcial: [`docs/relatorio_parcial.md`](docs/relatorio_parcial.md)
+- Análise exploratória inicial: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)
 
-- **Nome:** DataCo Smart Supply Chain Dataset
-- **Fonte:** [Kaggle](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis)
-- **Acesso:** requer conta no Kaggle. Baixe o CSV manualmente e salve em `data/`.
+## Como reproduzir
 
-O arquivo não é versionado no Git por ser grande demais (ver `.gitignore`) — cada integrante baixa a própria cópia local.
-
-## Configuração do ambiente
+Requer Python 3.10 ou superior.
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate   # Windows (Git Bash)
-# source .venv/bin/activate      # Linux/macOS
-
+source .venv/Scripts/activate    # Windows (Git Bash); em Linux/macOS: .venv/bin/activate
 pip install -r requirements.txt
 jupyter notebook notebooks/01_eda.ipynb
 ```
 
-## Fluxo de trabalho com Git
-
-1. Clone o repositório: `git clone <url-do-repo>`
-2. Crie uma branch a partir da `main` com seu nome: `git checkout -b nome-sobrenome`
-3. Faça commits das suas alterações e envie a branch: `git push -u origin nome-sobrenome`
-4. Abra um Pull Request para `main` — o grupo revisa antes de mesclar
-
-Dúvidas sobre Git, alinhar com o grupo.
-
 ## Cronograma
 
-| Data | Entrega |
-|---|---|
-| 18/09 | Escolha final do tema (Logística) |
-| **09/10** | **Relatório Parcial (Etapas 1 e 2 do CRISP-DM)** |
-| 28/11 | Relatório Final |
-| 11/12 | Vídeo de apresentação (10 min) |
+| Data  | Marco                                              |
+|-------|----------------------------------------------------|
+| 18/09 | Escolha do tema (Logística)                        |
+| 09/10 | Relatório parcial (CRISP-DM, etapas 1 e 2)         |
+| 28/11 | Relatório final                                    |
+| 11/12 | Vídeo de apresentação (10 min)                     |
 
 ## Equipe
 
-| Frente | Responsável | Seções do relatório |
-|---|---|---|
-| A — Negócio e Extensionista | *a definir* | 1, 2, 3, 4, 5, 8 |
-| B — Riscos e Fontes de Dados | *a definir* | 6, 7, 9, 10 |
-| C — Dicionário e Qualidade | *a definir* | 11, 12 |
-| D — Viés e Outliers | *a definir* | 13, 14 |
-| E — EDA e Insights | *a definir* | 15, 16, 17 |
-| F — Consolidação | *a definir* | Revisão final |
+A divisão do trabalho por seção do relatório está abaixo. Cada frente pode ter mais de um integrante; os nomes serão preenchidos pelo grupo.
+
+| Frente                         | Seções do relatório | Integrantes |
+|--------------------------------|---------------------|-------------|
+| Negócio e projeto extensionista | 1, 2, 3, 4, 5, 8    |             |
+| Riscos e fontes de dados        | 6, 7, 9, 10         |             |
+| Dicionário e qualidade          | 11, 12              |             |
+| Viés e outliers                 | 13, 14              |             |
+| EDA e insights                  | 15, 16, 17          |             |
+| Consolidação e revisão final    | Todas               |             |
