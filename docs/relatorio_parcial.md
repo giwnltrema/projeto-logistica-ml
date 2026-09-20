@@ -6,6 +6,8 @@
 **Integrantes:** *(preencher)*
 **Dataset:** *(preencher — ex: DataCo Supply Chain Dataset)*
 
+**Modelo original:** [`modelo_relatorio_crispdm_data_science.pdf`](modelo_relatorio_crispdm_data_science.pdf) (8 páginas, 17 seções, mesma numeração deste arquivo).
+
 > Cada seção abaixo tem os sub-tópicos do modelo oficial como checklist. Não precisa responder um por um em tópicos soltos — pode ser texto corrido — mas todos os pontos precisam aparecer.
 
 ---
