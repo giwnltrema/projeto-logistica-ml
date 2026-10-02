@@ -13,7 +13,7 @@
 
 > **Problema de negócio (decidido em 01/10/2026):** prever o risco de atraso na entrega de um pedido (classificação binária), usando a coluna `Late_delivery_risk` do dataset como alvo. Decisão tomada diante do prazo apertado da entrega parcial, seguindo a Proposta 1 discutida no Notion. **O grupo pode revisar esta escolha até o fechamento da Frente A** — se alguém discordar ou tiver argumento melhor, é só trazer para o grupo antes de consolidar o relatório.
 >
-> As seções 1, 2, 3, 4, 5 e 8 abaixo (Frente A) estão com um primeiro rascunho baseado nessa escolha. Como a equipe ainda não rodou a EDA com o dataset real, vários números e nomes exatos de coluna estão marcados como **(a confirmar)** — é o primeiro trabalho de quem revisar esta frente.
+> **Atualização (01/10/2026):** a EDA já rodou com o dataset real (ver [`notebooks/01_eda.ipynb`](../notebooks/01_eda.ipynb)). Os números abaixo já refletem isso. **Duas descobertas importantes para discutir na reunião de segunda:** (1) há risco de vazamento de dados — `Days for shipping (real)` e a data real de envio praticamente determinam o alvo e não podem virar feature do modelo; (2) das 3 hipóteses da seção 8, só a do modal de envio (H1) se confirmou como fator forte, só que na direção **oposta** à esperada. Detalhes no notebook (itens "Risco de vazamento de dados" e "Testando as hipóteses iniciais").
 
 ---
 
@@ -36,7 +36,7 @@
 ## 2. Contexto de Negócio
 *(Frente A)*
 
-O projeto usa a base pública **DataCo Smart Supply Chain Dataset**, que simula as operações de uma empresa de varejo/distribuição atuando em múltiplos países e modais de envio (ex.: Standard Class, First Class, Second Class, Same Day — nomes exatos a confirmar na EDA). Por ser um dataset público e histórico, não há acesso aos sistemas reais da empresa nem a pessoas para entrevistar — o contexto abaixo é reconstruído a partir da estrutura dos dados, não de uma investigação de campo.
+O projeto usa a base pública **DataCo Smart Supply Chain Dataset** (180.519 pedidos, 53 colunas, sem linhas duplicadas), que simula as operações de uma empresa de varejo/distribuição atuando em múltiplos países e 4 modais de envio: Standard Class, Second Class, First Class e Same Day. Por ser um dataset público e histórico, não há acesso aos sistemas reais da empresa nem a pessoas para entrevistar — o contexto abaixo é reconstruído a partir da estrutura dos dados, não de uma investigação de campo.
 
 - **Área de negócio envolvida:** logística e operações de distribuição (expedição e entrega de pedidos).
 - **Processo de negócio relacionado:** do pedido feito pelo cliente até a entrega final, passando pela escolha do modal de envio e pelo prazo programado de expedição.
@@ -52,10 +52,10 @@ O projeto usa a base pública **DataCo Smart Supply Chain Dataset**, que simula 
 
 - **Problema principal:** no momento em que o pedido é processado, não há uma forma de antecipar quais pedidos têm maior risco de chegar atrasados ao cliente, o que impede ações preventivas (mudança de modal, priorização, aviso antecipado ao cliente).
 - **Problemas secundários:** possível concentração de atrasos em certos modais de envio, regiões ou categorias de produto *(hipóteses a testar, ver seção 8)*; falta de visibilidade antecipada para quem decide o modal de envio.
-- **Evidências da existência do problema:** a própria presença da coluna `Late_delivery_risk` no dataset indica que o atraso é um evento recorrente o suficiente para ser monitorado. O percentual real de pedidos atrasados será levantado na EDA.
+- **Evidências da existência do problema:** confirmado na EDA — `Late_delivery_risk` é uma recodificação direta de `Delivery Status` (toda linha com status "Late delivery" tem risco 1, nenhuma outra tem), e o indicador `Days for shipping (real)` sozinho já explica 97,5% dos casos de atraso. Ou seja, o dado só existe depois que o atraso já aconteceu — não há, hoje, nenhuma forma de saber isso antes da entrega.
 - **Impactos atuais do problema:** custo extra com frete expresso para compensar atraso, insatisfação do cliente e risco de cancelamento ou devolução.
 - **Quem é afetado pelo problema:** o cliente final (recebe fora do prazo), a equipe de atendimento (lida com reclamações) e a área financeira (custos extras).
-- **Frequência e escala do problema:** *(a confirmar na EDA — volume total de pedidos e proporção de atrasos)*.
+- **Frequência e escala do problema:** dos 180.519 pedidos do dataset, **98.977 (54,8%) têm risco de atraso** (`Late_delivery_risk = 1`), contra 81.542 (45,2%) sem risco. É um problema frequente, não um evento raro.
 - **Como o problema é tratado atualmente:** de forma reativa, presumivelmente após o atraso já ter ocorrido, já que o indicador de risco parece ser registrado, não previsto.
 - **Limitações da abordagem atual:** a decisão do modal de envio não parece considerar um risco calculado previamente, só informações do pedido em si.
 
@@ -64,8 +64,8 @@ O projeto usa a base pública **DataCo Smart Supply Chain Dataset**, que simula 
 
 - **Objetivo principal:** desenvolver um modelo de classificação que preveja, a partir de informações conhecidas no momento do pedido (modal de envio, categoria do produto, região, forma de pagamento, entre outras), se um pedido tem alto risco de atraso na entrega.
 - **Objetivos secundários:** identificar os fatores mais associados ao atraso; propor ações de mitigação, como troca de modal de envio para pedidos de alto risco.
-- **Métricas de sucesso:** recall e F1-score da classe "atraso" (mais relevantes que acurácia pura, já que as classes podem estar desbalanceadas — a confirmar na EDA).
-- **Indicadores quantitativos esperados:** *(a definir após a EDA, quando a proporção real de atrasos for conhecida)*.
+- **Métricas de sucesso:** recall e F1-score da classe "atraso". O alvo está razoavelmente equilibrado (54,8% atraso / 45,2% sem atraso — não é um caso de classes raras), então acurácia também é uma métrica válida de acompanhamento, mas recall/F1 continuam mais informativas sobre o que importa para o negócio (não deixar passar pedidos de risco).
+- **Indicadores quantitativos esperados:** baseline ingênuo (prever sempre "risco de atraso") já acertaria 54,8% das vezes — qualquer modelo proposto precisa superar isso com folga para se justificar. Meta concreta a fechar com o grupo na reunião de segunda.
 - **Critérios de aceitação do projeto:** modelo com recall mínimo a ser definido pelo grupo após a EDA; as 17 seções deste relatório completas; validação do modelo apresentada no relatório final.
 
 ## 5. Perguntas Analíticas
@@ -98,11 +98,11 @@ O projeto usa a base pública **DataCo Smart Supply Chain Dataset**, que simula 
 ## 8. Hipóteses Iniciais
 *(Frente A)*
 
-- **H1:** pedidos enviados em modais mais lentos (ex.: Standard Class) têm maior risco de atraso do que modais expressos.
-- **H2:** determinados mercados/regiões apresentam risco de atraso sistematicamente maior, por distância ou infraestrutura logística.
-- **H3:** pedidos com maior quantidade de itens ou maior valor levam mais tempo para ser processados e, por isso, têm maior risco de atraso.
+- **H1:** pedidos enviados em modais mais lentos (ex.: Standard Class) têm maior risco de atraso do que modais expressos. — **Testada e refutada na direção esperada, mas o fator é forte:** First Class (95,3% de atraso) e Second Class (76,6%) têm risco muito maior que Standard Class (38,1%) e Same Day (45,7%). Hipótese de explicação a validar com o grupo: modais "rápidos" têm prazo programado mais curto, então qualquer atraso pequeno já estoura o prazo.
+- **H2:** determinados mercados/regiões apresentam risco de atraso sistematicamente maior, por distância ou infraestrutura logística. — **Testada, efeito fraco:** a variação entre regiões ficou entre 54% e 58% de atraso, bem menor que o efeito do modal de envio.
+- **H3:** pedidos com maior quantidade de itens ou maior valor levam mais tempo para ser processados e, por isso, têm maior risco de atraso. — **Testada e refutada:** correlação entre quantidade de itens e risco de atraso praticamente zero (-0,0001).
 
-Todas as hipóteses são de ponto de partida e precisam ser testadas com os dados reais na EDA (seção 15).
+Detalhes e gráficos de cada teste estão em [`notebooks/01_eda.ipynb`](../notebooks/01_eda.ipynb), seção "Testando as hipóteses iniciais".
 
 ## 9. Fontes de Dados
 *(Frente B)*
