@@ -1,0 +1,5 @@
+Shipping Mode,pedidos,taxa_atraso,alertas,FN,FP,recall_no_modal
+First Class,7951,1.0,1.0,0,0,1.0
+Same Day,2851,0.4882,0.4882,0,0,1.0
+Second Class,10011,0.7944,1.0,0,2058,1.0
+Standard Class,30835,0.4018,0.4893,6357,9057,0.4869

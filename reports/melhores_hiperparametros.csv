@@ -1,0 +1,9 @@
+modelo,C,max_depth,min_samples_leaf,learning_rate,max_iter,max_leaf_nodes
+Regressão Logística (grupo),1.0,,,,,
+Árvore de Decisão (grupo),,4.0,20.0,,,
+Random Forest (grupo),,10.0,10.0,,,
+Gradient Boosting (HistGB) (grupo),,,,0.05,200.0,15.0
+Regressão Logística (ampliado),10.0,,,,,
+Árvore de Decisão (ampliado),,12.0,100.0,,,
+Random Forest (ampliado),,16.0,10.0,,,
+Gradient Boosting (HistGB) (ampliado),,,,0.05,200.0,15.0

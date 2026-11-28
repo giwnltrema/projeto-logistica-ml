@@ -1,0 +1,10 @@
+Modelo,Conjunto,Acurácia,Precisão,Recall,F1,AUC,AUC treino,Acurácia treino,AUC CV
+Baseline (sempre atraso),-,0.5748,0.5748,1.0,0.73,0.5,,,
+Regressão Logística,grupo,0.6933,0.8848,0.5363,0.6678,0.7401,0.7469,0.6987,0.7393
+Árvore de Decisão,grupo,0.6933,0.8854,0.5358,0.6676,0.7409,0.7453,0.699,0.7423
+Random Forest,grupo,0.6932,0.8637,0.5535,0.6746,0.7404,0.7495,0.7,0.7394
+Gradient Boosting (HistGB),grupo,0.6925,0.8653,0.5508,0.6731,0.7404,0.7494,0.6997,0.7383
+Regressão Logística,ampliado,0.7061,0.8891,0.5583,0.6859,0.7458,0.7476,0.7111,0.7425
+Árvore de Decisão,ampliado,0.7077,0.8292,0.6189,0.7088,0.7673,0.809,0.7301,0.7752
+Random Forest,ampliado,0.7203,0.8937,0.5827,0.7054,0.7717,0.879,0.7243,0.7684
+Gradient Boosting (HistGB),ampliado,0.7198,0.8903,0.5845,0.7057,0.7738,0.8188,0.7265,0.7741
