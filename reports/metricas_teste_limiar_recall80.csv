@@ -1,0 +1,10 @@
+Modelo,Conjunto,Limiar,Acurácia,Precisão,Recall,F1,AUC,Atende critério
+Gradient Boosting (HistGB),ampliado,0.3957,0.6617,0.6773,0.7859,0.7275,0.7738,False
+Regra de negócio (modal + corte do meio-dia),-,,0.7203,0.8937,0.5827,0.7054,0.7445,False
+Regressão Logística,grupo,0.3974,0.6332,0.6494,0.7864,0.7113,0.7401,False
+Árvore de Decisão,grupo,0.3974,0.5828,0.5812,0.9806,0.7299,0.7409,False
+Random Forest,grupo,0.3978,0.6329,0.6478,0.7918,0.7126,0.7404,False
+Gradient Boosting (HistGB),grupo,0.3964,0.6149,0.6181,0.8633,0.7204,0.7404,False
+Regressão Logística,ampliado,0.3939,0.634,0.6459,0.8041,0.7163,0.7458,False
+Árvore de Decisão,ampliado,0.3952,0.6594,0.6803,0.7687,0.7218,0.7673,False
+Random Forest,ampliado,0.3972,0.6574,0.6686,0.8008,0.7288,0.7717,True

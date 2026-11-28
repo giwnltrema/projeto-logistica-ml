@@ -18,3 +18,10 @@ Thumbs.db
 
 # Ambientes
 .env
+
+# Modelos treinados (gerados pelo notebook 03)
+models/*.joblib
+
+# Relatório gerado (o .docx final vai para o Drive/entrega, não para o Git)
+reports/*.docx
+reports/*.pdf

@@ -4,9 +4,9 @@ Trabalho da disciplina **Data Project: Modeling & Implementation** (Faculdade Im
 
 ## Contexto
 
-A entrega parcial (09/10) cobre as duas primeiras etapas do CRISP-DM: entendimento do negócio e entendimento dos dados. A modelagem, a avaliação e o relatório final vêm nas etapas seguintes da disciplina.
+**Problema:** prever, no momento do pedido, se ele vai chegar atrasado (`Late_delivery_risk`, classificação binária), para a operação agir antes do envio.
 
-O problema de negócio a ser modelado ainda está em definição pelo grupo. Esta seção será atualizada assim que a pergunta central for fechada.
+**Resultado:** o modelo campeão (HistGradientBoosting, 14 variáveis conhecidas no momento do pedido) atinge os critérios de aceite na base de teste — recall da classe "atraso" ≥ 0,80, precisão ≥ 0,67 e AUC ≥ 0,75. Os números exatos estão em `reports/metricas_teste_limiar_recall80.csv`.
 
 ## Dados
 
@@ -24,7 +24,12 @@ reports/     figuras e versões exportadas do relatório
 ```
 
 - Relatório parcial: [`docs/relatorio_parcial.md`](docs/relatorio_parcial.md)
-- Análise exploratória inicial: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb)
+- Análise exploratória: [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) e figuras do relatório em [`notebooks/01b_figuras_eda.ipynb`](notebooks/01b_figuras_eda.ipynb)
+- Preparação dos dados: [`notebooks/Preparação_Dados.ipynb`](notebooks/Preparação_Dados.ipynb)
+- Modelagem e avaliação: [`notebooks/03_modelagem_avaliacao.ipynb`](notebooks/03_modelagem_avaliacao.ipynb) (gera `models/modelo_risco_atraso.joblib`, as figuras `reports/figures/m*.png` e as tabelas `reports/*.csv`)
+- Implantação (pontuação em lote): [`src/pontuar_pedidos.py`](src/pontuar_pedidos.py)
+- Validações extras (por pedido, teste temporal, Standard Class): [`src/validacoes_complementares.py`](src/validacoes_complementares.py)
+- Relatório final: gerado no modelo oficial da disciplina por [`reports/montar_relatorio/montar.py`](reports/montar_relatorio/montar.py)
 
 ## Como reproduzir
 
@@ -35,6 +40,14 @@ python -m venv .venv
 source .venv/Scripts/activate    # Windows (Git Bash); em Linux/macOS: .venv/bin/activate
 pip install -r requirements.txt
 jupyter notebook notebooks/01_eda.ipynb
+
+# modelagem completa (alguns minutos) e relatório final
+jupyter nbconvert --to notebook --execute --inplace notebooks/01b_figuras_eda.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_modelagem_avaliacao.ipynb
+cd reports/montar_relatorio && python montar.py caminho/modelo_relatorio_final_crispdm_dpmi.docx ../Relatorio_Final.docx
+
+# pontuar pedidos novos
+python src/pontuar_pedidos.py pedidos.csv saida.csv
 ```
 
 ## Cronograma

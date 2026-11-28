@@ -1,0 +1,9 @@
+Modelo,Conjunto,Limiar,Precisão CV,Recall CV
+Gradient Boosting (HistGB),ampliado,0.3957,0.6678,0.8
+Random Forest,ampliado,0.3972,0.6624,0.8
+Árvore de Decisão,ampliado,0.3952,0.6618,0.8164
+Regressão Logística,ampliado,0.3939,0.6418,0.8
+Regressão Logística,grupo,0.3974,0.6379,0.8024
+Random Forest,grupo,0.3978,0.6377,0.8005
+Gradient Boosting (HistGB),grupo,0.3964,0.6363,0.8046
+Árvore de Decisão,grupo,0.3974,0.6297,0.8202
