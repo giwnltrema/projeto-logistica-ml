@@ -114,7 +114,7 @@ def main(modelo, saida):
         "6.1": lambda w: e46.secao_6_1(w, res),
         "6.2": lambda w: e46.secao_6_2(w, FIG, tabelas_modelo["5.1"]),
         "6.3": lambda w: e46.secao_6_3(w, res),
-        "6.4": lambda w: e46.secao_6_4(w, res),
+        "6.4": lambda w: e46.secao_6_4(w, res, tabelas_modelo["5.1"]),
         "6.5": lambda w: e46.secao_6_5(w, res),
         "REF": lambda w: e46.referencias(w),
     }

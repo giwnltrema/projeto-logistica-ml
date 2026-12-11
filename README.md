@@ -28,6 +28,7 @@ reports/     figuras e versões exportadas do relatório
 - Preparação dos dados: [`notebooks/Preparação_Dados.ipynb`](notebooks/Preparação_Dados.ipynb)
 - Modelagem e avaliação: [`notebooks/03_modelagem_avaliacao.ipynb`](notebooks/03_modelagem_avaliacao.ipynb) (gera `models/modelo_risco_atraso.joblib`, as figuras `reports/figures/m*.png` e as tabelas `reports/*.csv`)
 - Implantação (pontuação em lote): [`src/pontuar_pedidos.py`](src/pontuar_pedidos.py)
+- Implantação (API REST em FastAPI + Docker): [`src/api.py`](src/api.py), [`Dockerfile`](Dockerfile)
 - Validações extras (por pedido, teste temporal, Standard Class): [`src/validacoes_complementares.py`](src/validacoes_complementares.py)
 - Relatório final: gerado no modelo oficial da disciplina por [`reports/montar_relatorio/montar.py`](reports/montar_relatorio/montar.py)
 
@@ -49,6 +50,18 @@ cd reports/montar_relatorio && python montar.py caminho/modelo_relatorio_final_c
 # pontuar pedidos novos
 python src/pontuar_pedidos.py pedidos.csv saida.csv
 ```
+
+### API (Docker)
+
+Com o modelo gerado (`models/modelo_risco_atraso.joblib`):
+
+```bash
+docker build --target teste -t risco-teste .   # roda os testes dentro do build
+docker build -t risco-atraso .
+docker run --rm -p 127.0.0.1:8000:8000 risco-atraso   # documentação em http://localhost:8000/docs
+```
+
+`GET /saude` mostra o modelo e o limiar; `POST /prever` recebe `{"pedidos": [ ... ]}` com as colunas do DataCo (`order date (DateOrders)`, `Days for shipment (scheduled)`, `Shipping Mode`, `Order Region`, `Market`, `Type`, `Customer Segment`, `Department Name`, `Category Name`, `Order Item Quantity`, `Order Item Discount Rate`, `Sales` e, opcionalmente, `Order Id`) e devolve probabilidade, risco e ação sugerida.
 
 ## Cronograma
 
