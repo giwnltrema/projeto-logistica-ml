@@ -210,12 +210,14 @@ def secao_5_3(w, res, tabela_modelo):
 
 def secao_6_1(w, res):
     lim = _f(res["campeao"]["Limiar"], 2)
-    w.p(f"A solução é entregue como **pontuação em lote (batch scoring)**, executada antes de cada janela de expedição:")
+    w.p(f"A solução é entregue de duas formas que usam o mesmo artefato: **pontuação em lote (batch scoring)**, executada antes de cada janela de expedição, e uma **API REST em FastAPI empacotada em Docker**, que pontua cada pedido no momento em que é liberado.")
     w.bullets([
         "**Artefato:** o pipeline completo (pré-processamento + modelo) e o limiar ficam em `models/modelo_risco_atraso.joblib`, gerado pelo notebook `03_modelagem_avaliacao.ipynb`.",
         "**Execução:** `python src/pontuar_pedidos.py pedidos_do_dia.csv saida.csv` lê os pedidos novos (as mesmas colunas do DataCo usadas pelo modelo), calcula a probabilidade de atraso, aplica o limiar " + lim + " e devolve três colunas: `prob_atraso`, `risco_atraso` (0/1) e `acao_sugerida`.",
         "**Ação sugerida (duas faixas, seção 5.2):** probabilidade ≥ 0,70 (pedidos estruturais: First/Second Class, Same Day à tarde) → **alerta forte**: rever modal/prazo antes de enviar e avisar o cliente; entre o limiar e 0,70 → **acompanhamento**: fila de monitoramento da expedição; abaixo do limiar → fluxo normal.",
-        "**Integração:** a saída pode ser importada na planilha ou no sistema de pedidos usado pela expedição. Uma evolução natural é expor a mesma função como API (FastAPI) para pontuar cada pedido no momento em que é criado, ou um painel (Power BI/Streamlit) com a lista diária de pedidos de risco.",
+        "**API REST (`src/api.py`):** `GET /saude` informa o modelo carregado e o limiar; `POST /prever` recebe de 1 a 1.000 itens de pedido em JSON (as mesmas colunas do DataCo) e devolve, para cada um, `prob_atraso`, `risco_atraso`, `acao_sugerida` e, quando há `Order Id`, a probabilidade agregada do pedido (`prob_atraso_pedido`, a maior entre os itens), além de um resumo com o total de itens em risco. A entrada é validada por esquema (Pydantic): modal fora dos quatro valores, data fora do formato, quantidade zero ou em texto, desconto fora de 0–1, valor negativo ou infinito e texto vazio são recusados com erro 422 antes de chegar ao modelo; item sem `Order Id` é pontuado sozinho, sem agregado de pedido. A documentação interativa fica em `/docs`.",
+        "**Docker:** o `Dockerfile` tem dois alvos — `teste`, que instala as dependências fixadas em `requirements-api.txt` e roda os 26 testes automatizados (17 da API e 9 da pontuação), e `api`, que copia o modelo, roda como usuário sem privilégios (sem permissão de escrita no código e no modelo) e expõe a porta 8000 com *healthcheck*. Uso: `docker build -t risco-atraso .` e `docker run -p 127.0.0.1:8000:8000 risco-atraso` (só na máquina local, pois a API ainda não tem autenticação). Validação feita: a imagem subiu com o modelo real e pontuou amostras reais da base (1.000 itens: recall 0,79, precisão 0,69, coerente com o teste da seção 5.1).",
+        "**Integração:** o sistema de pedidos (ou uma planilha com um script simples) chama `POST /prever` quando o pedido é liberado e mostra a ação sugerida para a expedição; o lote diário continua disponível para quem prefere a lista consolidada.",
         "**Regra operacional imediata, sem modelo:** pedidos Same Day feitos depois do meio-dia devem ter o prazo prometido revisto ou não ser oferecidos como \"mesmo dia\" — o dado mostra 100% de atraso nesse caso.",
     ])
 
@@ -258,10 +260,61 @@ def secao_6_3(w, res):
         f"**A solução:** um modelo que, no momento do pedido, dá uma nota de risco. Ele confirma a regra estrutural (First/Second Class e Same Day à tarde: cerca de {round(res['regra']['Precisão'] * 10)} em cada 10 alertas se confirmam) e, para chegar a {_pct(c['Recall'], 0)} dos atrasos, estende o alerta a parte do Standard Class. A operação deixa de tratar todos os pedidos como urgentes.",
         "**A decisão:** (1) rever os prazos prometidos do First e Second Class; (2) aplicar o corte do meio-dia no Same Day; (3) usar a lista diária de pedidos de risco para priorizar a expedição e avisar o cliente antes que ele reclame; (4) começar a registrar transportadora e estoque para a próxima versão do modelo.",
     ])
-    w.p("Na apresentação em vídeo, os gráficos usados são: taxa de atraso por modal (Figura 4), corte do meio-dia (Figura 10), matriz de confusão (Figura 7) e o comparativo \"alertar tudo\" × regra × modelo (seção 5.2).")
+    w.p("A apresentação em vídeo (cerca de 10 minutos, 17 slides) segue essa narrativa e usa a taxa de atraso por ano, a taxa por modal (Figura 4), o corte do meio-dia (Figura 10), a matriz de confusão (Figura 7), a importância das variáveis (Figura 9) e as fotos da visita à parceira (Figura 11).")
 
 
-def secao_6_4(w, res):
+def _roi(precisao, recall, evitavel, razao):
+    """Retorno por unidade de custo dos alertas, a cada 100 pedidos que atrasariam.
+
+    Cada alerta custa 1 unidade (Ct); evitar um atraso vale `razao` unidades (Ca / Ct); só a fração
+    `evitavel` dos atrasos alertados é de fato evitada. ROI = (VP·e·Ca − alertas·Ct) / (alertas·Ct) = e·razão·precisão − 1.
+    """
+    vp = 100 * recall
+    alertas = vp / precisao
+    beneficio = vp * evitavel * razao - alertas
+    return beneficio / alertas, beneficio
+
+
+def secao_6_4(w, res, tabela_modelo):
+    c, r = res["campeao"], res["regra"]
+    w.p("**Atendimento aos comentários da avaliação da entrega final.** Os quatro pontos levantados pelo professor foram tratados assim:")
+    w.tabela_copiando(tabela_modelo, ["Comentário do professor", "Como foi resolvido", "Onde"], [
+        ["Integrar trânsito em tempo real, rota e estoque para diferenciar o risco dentro do Standard Class", "Especificação das variáveis operacionais, de onde vêm e em que momento existem, com o plano de coleta na Bem Mais (a base pública não as tem)", "6.4 — Variáveis operacionais"],
+        ["Evoluir de script em lote para API REST em FastAPI com Docker", "API implementada (`src/api.py`), com validação de entrada por esquema, 26 testes automatizados e imagem Docker testada com o modelo real", "6.1 e repositório"],
+        ["Preencher o número da equipe e os RAs pendentes no cabeçalho", "Grupo 12 e os RAs dos sete integrantes na capa", "Capa e 1.1"],
+        ["Conduzir teste em modo sombra na Bem Mais Hortifruti e quantificar o ROI", "Protocolo proposto para validação futura com a parceira (medir, rodar em sombra e depois um piloto controlado) e análise de sensibilidade do ROI com as métricas do modelo: ponto de equilíbrio, a confirmar com os custos e a eficácia medidos", "6.4 — Modo sombra e ROI"],
+    ], larguras=[3200, 4200, 1960], negrito_primeira_coluna=True)
+
+    w.p("**Variáveis operacionais para o Standard Class.** O Standard Class concentra quase todos os erros porque, nele, nenhuma variável conhecida no momento do pedido separa atraso de não atraso (seção 5.2). Composição do pedido, pedido urgente fora da rota, trânsito e clima foram citados pela entrevistada; rota e estoque vêm do comentário do professor e da análise do grupo. Nenhuma delas existe na base DataCo, então entram como contrato de dados da próxima versão:")
+    w.tabela_copiando(tabela_modelo, ["Variável", "Fonte", "Quando existe", "Como entra no modelo"], [
+        ["Trânsito na rota (tempo previsto ÷ tempo normal)", "API de mapas (Google Maps, Waze ou TomTom)", "No despacho do caminhão", "Numérica; atualiza a nota de risco"],
+        ["Rota: nº de paradas, distância e posição do cliente na rota", "Roteirização do dia", "No fechamento da rota", "Numéricas"],
+        ["Estoque: itens em falta que exigem compra extra no entreposto", "Lista de compras e conferência da separação", "Na separação", "Contagem de itens em falta"],
+        ["Composição do pedido: nº de itens e de setores do entreposto", "Pedido recebido por WhatsApp ou planilha", "No recebimento do pedido", "Numéricas (ponto contestado pela parceira)"],
+        ["Pedido urgente fora da rota", "Registro do atendimento", "No recebimento", "Binária"],
+        ["Chuva e alertas de clima", "API meteorológica", "Previsão do dia", "Binária ou mm previstos"],
+    ], larguras=[2700, 2500, 1900, 2260], negrito_primeira_coluna=True)
+    w.p("Com esses campos, o mesmo pipeline (seção 3.4) ganha novas colunas e a API passa a aceitá-las como opcionais, sem mudar o contrato atual. Como no DataCo, cada variável só entra se existir **antes** da decisão de expedir, para não reintroduzir vazamento.")
+
+    w.p("**Teste em modo sombra na Bem Mais Hortifruti.** No modo sombra o modelo roda, mas ninguém age pelo alerta; depois os alertas são comparados com o que de fato aconteceu. O protocolo abaixo é uma proposta do grupo para validação futura com a parceira (ainda não apresentada nem executada; depende de a empresa passar a registrar os pedidos, o que hoje não faz):")
+    w.bullets([
+        "**Semanas 1 a 4 — medir:** a equipe registra, por pedido, o horário do pedido, nº de itens e de setores, se foi urgente fora da rota, horário de saída do caminhão e horário de entrega. O atraso é definido como entrega depois da janela combinada com o cliente. Hoje nada disso é medido, então esta etapa já entrega a primeira taxa de atraso real da empresa.",
+        "**Semanas 5 a 8 — sombra:** a cada manhã é gerada a lista de pedidos de risco — primeiro com a regra de negócio adaptada (corte das 20h e pedido urgente fora da rota) e, assim que houver dados suficientes, com o modelo retreinado nos registros da própria Bem Mais. Ninguém muda a operação por causa da lista.",
+        "**Medidas:** recall e precisão locais; custo médio de um atraso (produto perdido, desconto ou reembolso, frete avulso); custo de tratar um alerta (minutos da equipe para remanejar ou avisar o cliente).",
+        "**Semanas 9 a 12 — piloto controlado:** o modo sombra mede quantos atrasos o alerta antecipa, mas não quanto a ação evita (a fração e da fórmula abaixo). Para isso, a ação (separar primeiro, remanejar a rota ou avisar o cliente) é aplicada em dias alternados, e a taxa de atraso dos pedidos alertados é comparada entre dias com e sem ação.",
+        "**Critério para usar de verdade:** recall local ≥ 0,80 no modo sombra e ROI positivo no piloto, com os custos e a fração evitada medidos.",
+    ])
+    w.p(f"**ROI.** Com Ct o custo de tratar um alerta, Ca o custo de um atraso e e a fração dos atrasos alertados que a ação consegue evitar, o retorno é ROI = (atrasos evitados × Ca − alertas × Ct) ÷ (alertas × Ct), que, com as métricas do modelo, vira **ROI = e × (Ca ÷ Ct) × precisão − 1**. Com a precisão do campeão ({_f(c['Precisão'])}), o modelo **se paga sempre que e × Ca ÷ Ct > {_f(1 / c['Precisão'], 2)}**, isto é, quando evitar um atraso vale mais que cerca de 1,5 vez o custo de tratar um alerta, já descontada a parte dos atrasos que não dá para evitar. Os custos saem do modo sombra e a fração evitada, do piloto; até lá, a tabela abaixo é uma análise de sensibilidade, por 100 itens que atrasariam (métricas por item da seção 5.1, as mesmas para modelo e regra), em unidades do custo de um alerta:")
+    linhas = []
+    for e in (0.25, 0.50):
+        for razao in (2, 5, 10):
+            roi_m, ben_m = _roi(c["Precisão"], c["Recall"], e, razao)
+            roi_r, ben_r = _roi(r["Precisão"], r["Recall"], e, razao)
+            linhas.append([f"{_pct(e, 0)} · {razao}×", f"{_pct(roi_m, 0)} ({ben_m:+.0f})", f"{_pct(roi_r, 0)} ({ben_r:+.0f})"])
+    w.tabela_copiando(tabela_modelo, ["Fração evitável · Ca ÷ Ct", "Modelo: ROI (benefício líquido)", "Regra simples: ROI (benefício líquido)"], linhas, larguras=[3000, 3180, 3180], negrito_primeira_coluna=True)
+    cruzamento = (c["Recall"] / c["Precisão"] - r["Recall"] / r["Precisão"]) / (c["Recall"] - r["Recall"])
+    w.p(f"A regra simples tem ROI maior por alerta, porque acerta mais quando alerta (precisão {_f(r['Precisão'])}), mas pega só {_pct(r['Recall'], 0)} dos atrasos. O **benefício líquido do modelo passa o da regra quando e × Ca ÷ Ct for maior que {_f(cruzamento, 1)}** — por exemplo, metade dos atrasos evitável e um atraso custando mais de 5 alertas —, porque ele evita mais atrasos. Os números são ilustrativos: a decisão final depende dos custos e da fração evitada medidos na Bem Mais.")
+
     w.bullets([
         "**Monitoramento do desempenho:** depois que cada pedido é entregue, o resultado real (atrasou ou não) é comparado com a previsão. Mensalmente, calculam-se recall, precisão e AUC; **se o recall cair abaixo de 0,75 ou a precisão abaixo de 0,65 por dois meses seguidos, o modelo é retreinado**.",
         "**Drift de dados:** acompanhar a distribuição das entradas (participação de cada modal, mercado e faixa de horário) com o PSI (*Population Stability Index*); PSI > 0,2 em qualquer variável importante dispara uma revisão.",
@@ -269,7 +322,7 @@ def secao_6_4(w, res):
         "**Retreino:** trimestral com os últimos 12 meses de pedidos, ou antes, se algum gatilho acima disparar. O limiar é recalculado a cada retreino para manter o recall ≥ 0,80.",
         "**Governança:** cada versão do modelo é salva com data, dados usados, métricas e limiar; mudanças passam por *pull request* revisado no repositório do projeto; o modelo não usa dados pessoais (só modal, destino, produto, pagamento e horário).",
         "**Limitações metodológicas assumidas:** os hiperparâmetros foram escolhidos com validação cruzada no treino inteiro e o limiar/campeão com previsões out-of-fold desses mesmos hiperparâmetros (sem validação cruzada aninhada), o que deixa a precisão de validação levemente otimista; a divisão principal é aleatória por pedido (o teste temporal da seção 5.1 complementa); e a base é pública e simulada.",
-        "**Próximos passos:** incluir dados operacionais (transportadora, centro de distribuição, estoque, rota); testar o modelo com dados reais do parceiro extensionista; estimar o custo de cada tipo de erro para escolher o limiar pelo custo total; publicar a pontuação como API.",
+        "**Próximos passos:** executar o modo sombra na Bem Mais Hortifruti e medir os custos reais; coletar as variáveis operacionais da tabela acima e retreinar o modelo com os dados do parceiro; escolher o limiar pelo custo total (não só pelo recall) assim que os custos forem conhecidos; publicar a API num serviço de nuvem com autenticação quando houver uso real.",
     ])
 
 
